@@ -83,6 +83,10 @@ impl Table {
         let mut places = Vec::new();
         for q in &raw.quantity {
             let quantity = WeatherQuantity::parse(&q.name).ok()?;
+            // A quantity listed twice is an unclear table: refused, never merged.
+            if places.iter().any(|p: &Place| p.quantity == quantity) {
+                return None;
+            }
             vocabulary = vocabulary.with(quantity.clone(), UnitRef::ucum(&q.unit).ok()?);
             places.push(Place {
                 quantity,

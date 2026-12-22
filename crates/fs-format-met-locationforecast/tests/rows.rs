@@ -164,3 +164,12 @@ fn a_step_that_gives_nothing_is_counted_not_hidden() {
     let r = run(&body, &cell(52.52, 13.405)).unwrap();
     assert!(r.dropped > 0 || r.samples.iter().all(|s| s.code().is_some()));
 }
+
+#[test]
+fn a_table_that_lists_a_quantity_twice_does_not_load() {
+    let text = format!(
+        "{}\n[[quantity]]\nname = \"air_temperature\"\nanswer_unit = \"celsius\"\nunit = \"Cel\"\npart = \"instant\"\n",
+        include_str!("../data/met.toml")
+    );
+    assert!(Table::from_text(&text).is_none());
+}
