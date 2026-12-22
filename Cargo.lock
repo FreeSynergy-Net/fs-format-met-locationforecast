@@ -201,9 +201,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-decision"
-version = "0.8.1"
+version = "0.8.6"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "30112866d9e9151df73520a2ad382b100ce1326b7f09cfb4373618f6ff3df2e2"
+checksum = "060838641f09bf7fdc4574ff534070c49db5f87b48ab6cccc2782203fdb01069"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -211,9 +211,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-formats"
-version = "0.8.1"
+version = "0.8.6"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "bf9a4430619197d9bf4b1dfb688109bdfdddec711ddede15ee82e7633a3a11ec"
+checksum = "26245a50a13a46de3884b9287814bbe7cbeb40134c10c52c02198446e72d1fef"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -221,15 +221,16 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-interfaces"
-version = "0.8.1"
+version = "0.8.6"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "604ce72dd42917ba73cf8a5dae86b00419a1a9311959a6a848b9a20d71824634"
+checksum = "332fed19f4a3a28276d4374b47397acaf9afee1b27ccbfe76fce76bea2bc5407"
 dependencies = [
  "async-trait",
  "capnp",
  "fs-kernel-decision",
  "fs-kernel-formats",
  "fs-kernel-registry",
+ "fs-kernel-storage",
  "fs-types",
  "semver",
  "serde_json",
@@ -238,9 +239,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-license"
-version = "0.8.0"
+version = "0.8.6"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "4d7a99df1b0c0a8a184dbe05fe410d68c79a1a1196bcc7343b096ccf519cb186"
+checksum = "7e19e09b8153b7403d89a67d98f2fe0a44920349450b44135d4fc1d9a607b4e5"
 dependencies = [
  "fs-kernel-decision",
  "fs-kernel-registry",
@@ -250,15 +251,25 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-registry"
-version = "0.8.1"
+version = "0.8.6"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "8f40b596cc5e18f381545c763f31687d3da2cb0f54012cbe62ed28c141f0c53d"
+checksum = "a542889c64771c28e1392fdfda8ad2b14c6296b6c24cf1ab6afcf202279ef65e"
+
+[[package]]
+name = "fs-kernel-storage"
+version = "0.8.6"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "da49f05897856cdf8b553296b7771f9df45651d8f53eb4d7af38574ce73d95c3"
+dependencies = [
+ "async-trait",
+ "fs-types",
+]
 
 [[package]]
 name = "fs-kernel-types"
-version = "0.2.1"
+version = "0.2.5"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "a2a28f15b192101d996a066f0cff1ee14030be365207199745e065d0ddc110c6"
+checksum = "b3858462e6bcb3a9356b712b492847b314022dc10754a71ee6d4710eff0d1719"
 dependencies = [
  "capnp",
  "caseless",
@@ -287,9 +298,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-weather-source"
-version = "0.8.0"
+version = "0.8.6"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "a694a852b17e3e337933cd7c92cd28a840c9cdae74deb1e18ae276539ef8dcec"
+checksum = "250b4fb9f6330283314b398ae13c087522cb365b2adb585efd9cd43f1cae2adc"
 dependencies = [
  "async-trait",
  "fs-kernel-license",
@@ -298,9 +309,9 @@ dependencies = [
 
 [[package]]
 name = "fs-types"
-version = "0.2.1"
+version = "0.2.5"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "85e9d3bf79c92ce61adfa7ad9eeeeca83f980963ae6d931be4981e5ab3ea877d"
+checksum = "e86f56e5dbb3405e4d840d39194bee32908b2c96ed7c20f5274a3f1c4de319ef"
 dependencies = [
  "fs-kernel-types",
 ]
