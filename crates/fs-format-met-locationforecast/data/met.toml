@@ -1,0 +1,96 @@
+# The FORMAT data of met.locationforecast.compact: DATA, never code. Where each quantity sits in the compact answer, in which UCUM unit it is
+# delivered, our own symbol table and the ceilings of the reader. The CF standard names are names of quantities only; no CF or WMO table text is
+# shipped (licence card). The source facts (endpoint, hosts, caps, licence, credit) are NOT here: they are the source entry (catalog data).
+[format]
+name = "met.locationforecast.compact"
+media_type = "application/json"
+standard = "MET Norway locationforecast 2.0 compact (GeoJSON)"
+# The reader's own ceilings; the effective ceiling is the MINIMUM of these and the host's ReadLimits (data may only lower it).
+max_bytes = 262144
+max_steps = 1000
+max_depth = 32
+max_symbol_len = 64
+# The most a forecast may be good for after it was issued (hours); the receiving end clamps `expires` with it.
+max_good_hours = 24
+
+[[quantity]]
+name = "air_temperature"
+answer_unit = "celsius"
+unit = "Cel"
+part = "instant"
+[[quantity]]
+name = "relative_humidity"
+answer_unit = "%"
+unit = "%"
+part = "instant"
+[[quantity]]
+name = "wind_speed"
+answer_unit = "m/s"
+unit = "m/s"
+part = "instant"
+[[quantity]]
+name = "wind_from_direction"
+answer_unit = "degrees"
+unit = "deg"
+part = "instant"
+[[quantity]]
+name = "air_pressure_at_sea_level"
+answer_unit = "hPa"
+unit = "hPa"
+part = "instant"
+[[quantity]]
+name = "cloud_area_fraction"
+answer_unit = "%"
+unit = "%"
+part = "instant"
+[[quantity]]
+name = "precipitation_amount"
+answer_unit = "mm"
+unit = "mm"
+part = "next_1_hours"
+
+# The symbol of MET Norway (without the `_day`, `_night`, `_polartwilight` suffix) -> a code of the WMO present-weather
+# table 4677 (numbers only; no table text is shipped, the WMO table has no open licence). Day or night is NOT part of the code: the
+# host tells it (DayPart), so one code has one icon name per day part. A symbol this table does not know gives no code (never a guess).
+[symbols]
+clearsky = 0
+fair = 1
+partlycloudy = 2
+cloudy = 3
+fog = 45
+lightrain = 60
+rain = 63
+heavyrain = 65
+lightrainshowers = 80
+rainshowers = 81
+heavyrainshowers = 82
+lightsleet = 68
+sleet = 69
+heavysleet = 69
+lightsleetshowers = 83
+sleetshowers = 84
+heavysleetshowers = 84
+lightsnow = 71
+snow = 73
+heavysnow = 75
+lightsnowshowers = 85
+snowshowers = 86
+heavysnowshowers = 86
+lightrainandthunder = 95
+rainandthunder = 95
+heavyrainandthunder = 97
+lightrainshowersandthunder = 95
+rainshowersandthunder = 95
+heavyrainshowersandthunder = 97
+lightsleetandthunder = 95
+sleetandthunder = 95
+heavysleetandthunder = 97
+lightsnowandthunder = 95
+snowandthunder = 95
+heavysnowandthunder = 97
+lightssleetshowersandthunder = 95
+sleetshowersandthunder = 95
+heavysleetshowersandthunder = 97
+lightsnowshowersandthunder = 95
+snowshowersandthunder = 95
+heavysnowshowersandthunder = 97

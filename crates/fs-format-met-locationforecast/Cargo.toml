@@ -1,0 +1,16 @@
+[package]
+name = "fs-format-met-locationforecast"
+description = "The format package of the MET Norway locationforecast compact JSON (format name met.locationforecast.compact): a pure, capped reader into the Forecast shape of the weather-source standard; no request, no network, no clock"
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+fs-kernel-weather-source = { version = "0.8.0", registry = "freesynergy" }
+fs-kernel-types = { version = "0.2.0", registry = "freesynergy" }
+serde_json = "1"
+toml = "0.8"
+serde = { version = "1", features = ["derive"] }
