@@ -190,6 +190,8 @@ checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 name = "fs-format-met-locationforecast"
 version = "0.0.1"
 dependencies = [
+ "fs-kernel-formats",
+ "fs-kernel-interfaces",
  "fs-kernel-types",
  "fs-kernel-weather-source",
  "serde",
@@ -205,6 +207,33 @@ checksum = "30112866d9e9151df73520a2ad382b100ce1326b7f09cfb4373618f6ff3df2e2"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
+]
+
+[[package]]
+name = "fs-kernel-formats"
+version = "0.8.1"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "bf9a4430619197d9bf4b1dfb688109bdfdddec711ddede15ee82e7633a3a11ec"
+dependencies = [
+ "fs-kernel-registry",
+ "fs-types",
+]
+
+[[package]]
+name = "fs-kernel-interfaces"
+version = "0.8.1"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "604ce72dd42917ba73cf8a5dae86b00419a1a9311959a6a848b9a20d71824634"
+dependencies = [
+ "async-trait",
+ "capnp",
+ "fs-kernel-decision",
+ "fs-kernel-formats",
+ "fs-kernel-registry",
+ "fs-types",
+ "semver",
+ "serde_json",
+ "toml 0.8.23",
 ]
 
 [[package]]

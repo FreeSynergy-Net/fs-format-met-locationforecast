@@ -2,71 +2,27 @@
 //!
 //! Pattern: Tolerant Reader behind a strict gate (the structure check and every ceiling come first; then only the parts the table names are
 //! looked at, an unknown part is ignored) + Adapter (bytes in, value objects out). Pure: no clock, no network, no store. The point the answer
-//! echoes is only compared with the requested cell and dropped; it is never part of the result.
+//! echoes is handed on only as a check value (the Forecast kind compares it with the cell and drops it); it is never part of the result.
 
 use std::io::Read as IoRead;
 
 use fs_kernel_types::contract_name::CheckedName as _;
-use fs_kernel_types::{Decimal, GeoPoint, Measure, Utc};
-use fs_kernel_weather_source::{Cell, Reading, Sample, WeatherCode};
+use fs_kernel_types::{Decimal, Measure, Utc};
+use fs_kernel_weather_source::{Reading, Sample, WeatherCode};
 use serde_json::Value;
 
+use crate::bounds::{bounded, depth_of};
 use crate::{ReadProblem, Table};
 
 /// What the reader gives: the instant the data was made and the samples in time order. No point, no cell.
 #[derive(Debug)]
-pub struct Read {
+pub(crate) struct Read {
     /// `properties.meta.updated_at`; the receiving end clamps a future one to now.
     pub issued: Utc,
     /// The samples in the order of the answer (strictly rising time is the check of `Forecast::new`, not of this reader).
     pub samples: Vec<Sample>,
     /// How many time steps `Sample::new` refused (no reading and no code, a quantity twice): counted so a notice can say it.
     pub dropped: usize,
-}
-
-/// The ceiling the host hands in. The effective ceiling on bytes is the minimum of this and the table's (data may only lower it).
-#[derive(Clone, Copy, Debug)]
-pub struct Limits {
-    /// At most this many bytes are read.
-    pub bytes: u64,
-}
-
-fn bounded(body: &mut dyn IoRead, limit: u64) -> Result<Vec<u8>, ReadProblem> {
-    let mut buf = Vec::new();
-    // One byte more than the limit tells "over the bound" from "exactly at it".
-    body.take(limit.saturating_add(1))
-        .read_to_end(&mut buf)
-        .map_err(|_| ReadProblem::Io)?;
-    if u64::try_from(buf.len()).map_or(true, |n| n > limit) {
-        return Err(ReadProblem::TooLarge);
-    }
-    Ok(buf)
-}
-
-/// The nesting depth of the JSON text, counted without parsing it (so a deep text is refused before `serde_json` recurses).
-fn depth_of(bytes: &[u8]) -> usize {
-    let (mut depth, mut deepest, mut in_text, mut escaped) = (0_usize, 0_usize, false, false);
-    for &b in bytes {
-        if in_text {
-            match (escaped, b) {
-                (true, _) => escaped = false,
-                (false, b'\\') => escaped = true,
-                (false, b'"') => in_text = false,
-                _ => {}
-            }
-            continue;
-        }
-        match b {
-            b'"' => in_text = true,
-            b'{' | b'[' => {
-                depth += 1;
-                deepest = deepest.max(depth);
-            }
-            b'}' | b']' => depth = depth.saturating_sub(1),
-            _ => {}
-        }
-    }
-    deepest
 }
 
 fn reading_at(step: &Value, part: &str, name: &str, table: &Table) -> Option<Reading> {
@@ -108,24 +64,6 @@ fn shaped(root: &Value) -> bool {
             .is_some_and(Value::is_array)
 }
 
-/// The echoed point lies inside `requested`; a point that is missing or does not read is wrong, too.
-fn inside(root: &Value, requested: &Cell) -> bool {
-    let Some([lon, lat]) = root
-        .pointer("/geometry/coordinates")
-        .and_then(Value::as_array)
-        .map(|c| {
-            [
-                c.first().and_then(Value::as_f64),
-                c.get(1).and_then(Value::as_f64),
-            ]
-        })
-        .and_then(|[lon, lat]| Some([lon?, lat?]))
-    else {
-        return false;
-    };
-    GeoPoint::new(lat, lon, None, None).is_ok_and(|p| Cell::of(&p, requested.grid()) == *requested)
-}
-
 /// A unit word of the answer that differs from the table is refused, never converted.
 fn units_agree(root: &Value, table: &Table) -> bool {
     table.places().iter().all(|p| {
@@ -140,22 +78,27 @@ fn unit_named(root: &Value, quantity: &str) -> bool {
         .is_some()
 }
 
-/// Reads `body` as the compact answer for the cell `requested`.
-///
-/// # Errors
-/// `TooLarge` (bytes, depth, steps), `Io`, `NotThisFormat` (structure), `Broken` (`updated_at`, units, a time),
-/// `WrongPlace` (the echoed point is outside `requested`).
-pub fn read(
-    body: &mut dyn IoRead,
-    limits: Limits,
-    requested: &Cell,
-    table: &Table,
-) -> Result<Read, ReadProblem> {
-    let bytes = bounded(body, limits.bytes.min(table.max_bytes))?;
-    if depth_of(&bytes) > table.max_depth {
+/// The point the answer echoes (latitude, longitude). Only ever a CHECK value: it is compared and dropped, never part of a [`Read`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Echo {
+    pub lat: f64,
+    pub lon: f64,
+}
+
+fn echo_of(root: &Value) -> Option<Echo> {
+    let c = root.pointer("/geometry/coordinates")?.as_array()?;
+    Some(Echo {
+        lon: c.first()?.as_f64()?,
+        lat: c.get(1)?.as_f64()?,
+    })
+}
+
+/// Reads `bytes` (already bounded by the caller) as the compact answer; gives the samples and the echoed point (a check value).
+pub(crate) fn parse(bytes: &[u8], table: &Table) -> Result<(Read, Echo), ReadProblem> {
+    if depth_of(bytes) > table.max_depth {
         return Err(ReadProblem::TooLarge);
     }
-    let root: Value = serde_json::from_slice(&bytes).map_err(|e| {
+    let root: Value = serde_json::from_slice(bytes).map_err(|e| {
         if e.is_syntax() || e.is_eof() {
             ReadProblem::Broken
         } else {
@@ -165,9 +108,7 @@ pub fn read(
     if !shaped(&root) {
         return Err(ReadProblem::NotThisFormat);
     }
-    if !inside(&root, requested) {
-        return Err(ReadProblem::WrongPlace);
-    }
+    let echo = echo_of(&root).ok_or(ReadProblem::Broken)?;
     if !units_agree(&root, table) {
         return Err(ReadProblem::Broken);
     }
@@ -202,9 +143,21 @@ pub fn read(
             Err(_) => dropped += 1,
         }
     }
-    Ok(Read {
-        issued,
-        samples,
-        dropped,
-    })
+    Ok((
+        Read {
+            issued,
+            samples,
+            dropped,
+        },
+        echo,
+    ))
+}
+
+/// Reads at most `limit` bytes of `body` (the minimum of the host's limit and the table's ceiling).
+pub(crate) fn bytes_of(
+    body: &mut dyn IoRead,
+    limit: u64,
+    table: &Table,
+) -> Result<Vec<u8>, ReadProblem> {
+    bounded(body, limit.min(table.max_bytes))
 }
