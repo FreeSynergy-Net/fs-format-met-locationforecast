@@ -18,8 +18,10 @@ use crate::{ReadProblem, Table};
 pub struct Read {
     /// `properties.meta.updated_at`; the receiving end clamps a future one to now.
     pub issued: Utc,
-    /// The samples, strictly rising in time.
+    /// The samples in the order of the answer (strictly rising time is the check of `Forecast::new`, not of this reader).
     pub samples: Vec<Sample>,
+    /// How many time steps `Sample::new` refused (no reading and no code, a quantity twice): counted so a notice can say it.
+    pub dropped: usize,
 }
 
 /// The ceiling the host hands in. The effective ceiling on bytes is the minimum of this and the table's (data may only lower it).
@@ -132,6 +134,12 @@ fn units_agree(root: &Value, table: &Table) -> bool {
     })
 }
 
+/// Whether the answer names the unit of `p` at all: a quantity whose unit word is absent is not read under the table's unit.
+fn unit_named(root: &Value, quantity: &str) -> bool {
+    root.pointer(&format!("/properties/meta/units/{quantity}"))
+        .is_some()
+}
+
 /// Reads `body` as the compact answer for the cell `requested`.
 ///
 /// # Errors
@@ -176,6 +184,7 @@ pub fn read(
         return Err(ReadProblem::TooLarge);
     }
     let mut samples = Vec::new();
+    let mut dropped = 0;
     for step in steps {
         let at = step
             .get("time")
@@ -185,11 +194,17 @@ pub fn read(
         let readings = table
             .places()
             .iter()
+            .filter(|p| unit_named(&root, p.quantity.as_str()))
             .filter_map(|p| reading_at(step, &p.part, p.quantity.as_str(), table))
             .collect();
-        if let Ok(sample) = Sample::new(at, readings, code_at(step, table)) {
-            samples.push(sample);
+        match Sample::new(at, readings, code_at(step, table)) {
+            Ok(sample) => samples.push(sample),
+            Err(_) => dropped += 1,
         }
     }
-    Ok(Read { issued, samples })
+    Ok(Read {
+        issued,
+        samples,
+        dropped,
+    })
 }

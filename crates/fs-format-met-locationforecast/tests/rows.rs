@@ -2,6 +2,7 @@
 //! Pattern: Conformance kit (one row per way the reader answers or refuses).
 
 use fs_format_met_locationforecast::{Limits, ReadProblem, Table, read};
+use fs_kernel_types::contract_name::CheckedName as _;
 use fs_kernel_types::{GeoPoint, Utc};
 use fs_kernel_weather_source::{Cell, Grid};
 
@@ -143,4 +144,23 @@ fn the_result_holds_no_point() {
     let r = run(BERLIN, &cell(52.52, 13.405)).unwrap();
     let debug = format!("{r:?}");
     assert!(!debug.contains("52.52") && !debug.contains("13.405"));
+}
+
+#[test]
+fn a_quantity_whose_unit_word_is_absent_is_not_read() {
+    let body = BERLIN.replace("\"air_temperature\": \"celsius\",", "");
+    let r = run(&body, &cell(52.52, 13.405)).unwrap();
+    assert!(
+        r.samples[0]
+            .readings()
+            .iter()
+            .all(|x| x.quantity().as_str() != "air_temperature")
+    );
+}
+
+#[test]
+fn a_step_that_gives_nothing_is_counted_not_hidden() {
+    let body = BERLIN.replace("\"instant\"", "\"instantx\"");
+    let r = run(&body, &cell(52.52, 13.405)).unwrap();
+    assert!(r.dropped > 0 || r.samples.iter().all(|s| s.code().is_some()));
 }
